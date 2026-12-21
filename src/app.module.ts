@@ -10,7 +10,8 @@ import { BullModule } from '@nestjs/bull';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { AcceptLanguageResolver, I18nModule } from 'nestjs-i18n';
-import { redisStore } from 'cache-manager-ioredis-yet';
+import KeyvRedis from '@keyv/redis';
+import { Keyv } from 'keyv';
 
 import appConfig from './config/app.config';
 import authConfig from './config/auth.config';
@@ -65,17 +66,27 @@ const resolveI18nPath = (): string => {
         new DataSource(options as DataSourceOptions).initialize(),
     }),
 
+    // Shared Redis cache. @nestjs/cache-manager v3 reads `stores` (plural)
+    // and expects Keyv instances; a `store:` key is silently ignored and the
+    // cache falls back to per-process memory. Nest disconnects it on shutdown.
     CacheModule.registerAsync({
       isGlobal: true,
       inject: [ConfigService],
-      useFactory: async (config: ConfigService<AllConfigType>) => ({
-        store: await redisStore({
-          host: config.getOrThrow('redis.host', { infer: true }),
-          port: config.getOrThrow('redis.port', { infer: true }),
-          password: config.get('redis.password', { infer: true }) || undefined,
-          db: config.get('redis.db', { infer: true }) ?? 0,
-        }),
-      }),
+      useFactory: (config: ConfigService<AllConfigType>) => {
+        const password = config.get('redis.password', { infer: true });
+        const auth = password ? `:${encodeURIComponent(password)}@` : '';
+        const host = config.getOrThrow('redis.host', { infer: true });
+        const port = config.getOrThrow('redis.port', { infer: true });
+        const db = config.get('redis.db', { infer: true }) ?? 0;
+        return {
+          stores: [
+            new Keyv({
+              store: new KeyvRedis(`redis://${auth}${host}:${port}/${db}`),
+              namespace: 'cache',
+            }),
+          ],
+        };
+      },
     }),
 
     BullModule.forRootAsync({
@@ -96,7 +107,11 @@ const resolveI18nPath = (): string => {
         fallbackLanguage: config.getOrThrow('app.fallbackLanguage', {
           infer: true,
         }),
-        loaderOptions: { path: resolveI18nPath(), watch: true },
+        loaderOptions: {
+          path: resolveI18nPath(),
+          // A file watcher keeps the process alive (tests never exit).
+          watch: config.get('app.nodeEnv', { infer: true }) === 'development',
+        },
       }),
       resolvers: [AcceptLanguageResolver],
     }),

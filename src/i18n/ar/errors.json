@@ -16,5 +16,9 @@
   "article_not_found": "المقالة غير موجودة",
   "validation_email": "{field} يجب أن يكون بريدًا إلكترونيًا صالحًا",
   "validation_not_empty": "{field} مطلوب",
-  "validation_string": "{field} يجب أن يكون نصًا"
+  "validation_string": "{field} يجب أن يكون نصًا",
+  "cannot_disable_self": "لا يمكنك تعطيل حسابك",
+  "cannot_delete_self": "لا يمكنك حذف حسابك",
+  "super_admin_only_manage": "هذا الحساب يديره المدير العام فقط",
+  "super_admin_only_grant": "صلاحية المدير العام يمنحها المدير العام فقط"
 }

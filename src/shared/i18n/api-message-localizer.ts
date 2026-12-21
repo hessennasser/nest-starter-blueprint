@@ -51,6 +51,11 @@ const ERROR_MESSAGE_KEYS: Record<string, string> = {
   'Email already in use': 'errors.email_already_in_use',
   'Role not found': 'errors.role_not_found',
   'Article not found': 'errors.article_not_found',
+  'You cannot disable your own account': 'errors.cannot_disable_self',
+  'You cannot delete your own account': 'errors.cannot_delete_self',
+  'Only a super admin can manage this account':
+    'errors.super_admin_only_manage',
+  'Only a super admin can grant super admin': 'errors.super_admin_only_grant',
 };
 
 const ERROR_PATTERNS: PatternRule[] = [

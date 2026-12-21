@@ -37,6 +37,7 @@
     "seed:rbac:dist": "node dist/database/seeds/seed-rbac.js"
   },
   "dependencies": {
+    "@keyv/redis": "^5.1.6",
     "@nestjs/bull": "^11.0.4",
     "@nestjs/cache-manager": "^3.1.2",
     "@nestjs/common": "^11.1.18",
@@ -52,11 +53,11 @@
     "bcryptjs": "^3.0.3",
     "bull": "^4.16.5",
     "cache-manager": "^7.2.8",
-    "cache-manager-ioredis-yet": "^2.1.2",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.0",
     "handlebars": "^4.7.9",
     "ioredis": "^5.10.1",
+    "keyv": "^5.6.0",
     "nestjs-i18n": "^10.6.0",
     "nodemailer": "^8.0.10",
     "passport": "^0.7.0",
