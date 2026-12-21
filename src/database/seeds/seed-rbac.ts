@@ -4,7 +4,11 @@ import { DataSource } from 'typeorm';
 import AppDataSource from '../data-source';
 import { PermissionKey } from 'src/shared/constants/permission-keys';
 import { RoleKey } from 'src/shared/constants/role-keys';
-import { RoleScope, UserStatus, UserType } from 'src/shared/enums/user-type.enum';
+import {
+  RoleScope,
+  UserStatus,
+  UserType,
+} from 'src/shared/enums/user-type.enum';
 import { EncryptionHelper } from 'src/shared/helpers/encryption.helper';
 import {
   Permission,
@@ -108,7 +112,7 @@ async function seed(dataSource: DataSource): Promise<void> {
     const role = roleRepo.merge(existing ?? roleRepo.create({ code }), {
       name: def.name,
       scopeType: def.scope,
-      isSystem: code === RoleKey.SUPER_ADMIN,
+      isSystem: (code as RoleKey) === RoleKey.SUPER_ADMIN,
       isActive: true,
       permissions: def.permissions.map((p) => permissionByCode.get(p)!),
     });

@@ -80,7 +80,7 @@ export function TransformToBoolean() {
 /** Trim a string; collapse `''` to `undefined`. */
 export function TrimString() {
   return Transform(({ value }) => {
-    if (typeof value !== 'string') return value;
+    if (typeof value !== 'string') return value as unknown;
     const t = value.trim();
     return t === '' ? undefined : t;
   });

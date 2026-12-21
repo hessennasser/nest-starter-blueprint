@@ -35,8 +35,14 @@ moduleWithResolver._resolveFilename = function resolveAlias(
       parent,
       isMain,
       options,
-    );
+    ) as string;
   }
 
-  return originalResolveFilename.call(this, request, parent, isMain, options);
+  return originalResolveFilename.call(
+    this,
+    request,
+    parent,
+    isMain,
+    options,
+  ) as string;
 };

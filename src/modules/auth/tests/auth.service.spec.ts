@@ -11,9 +11,17 @@ import { AuthService } from '../auth.service';
 import { RefreshSessionService } from '../refresh-session.service';
 
 describe('AuthService', () => {
-  const users = { findOne: jest.fn(), create: jest.fn((v) => v), save: jest.fn() };
+  const users = {
+    findOne: jest.fn(),
+    create: jest.fn((v: unknown) => v),
+    save: jest.fn(),
+  };
   const roles = { findOne: jest.fn() };
-  const refreshSessions = { issue: jest.fn(), rotate: jest.fn(), revoke: jest.fn() };
+  const refreshSessions = {
+    issue: jest.fn(),
+    rotate: jest.fn(),
+    revoke: jest.fn(),
+  };
   let service: AuthService;
 
   beforeEach(async () => {
@@ -26,7 +34,9 @@ describe('AuthService', () => {
         { provide: JwtService, useValue: { sign: () => 'access.jwt' } },
         {
           provide: ConfigService,
-          useValue: { get: (k: string) => (k === 'auth.expires' ? '15m' : undefined) },
+          useValue: {
+            get: (k: string) => (k === 'auth.expires' ? '15m' : undefined),
+          },
         },
         { provide: RefreshSessionService, useValue: refreshSessions },
       ],
@@ -55,7 +65,10 @@ describe('AuthService', () => {
       userType: 'USER',
       roles: [],
     });
-    refreshSessions.issue.mockResolvedValue({ token: 'refresh.token', expiresAt: new Date() });
+    refreshSessions.issue.mockResolvedValue({
+      token: 'refresh.token',
+      expiresAt: new Date(),
+    });
 
     const result = await service.login(
       { email: 'a@b.com', password: 'password1' },
