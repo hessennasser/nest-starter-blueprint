@@ -23,7 +23,9 @@ describe('App (e2e)', () => {
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, transform: true }),
     );
-    await app.init();
+    // Listen once: supertest otherwise opens a new ephemeral port per request,
+    // and suites running side by side can land on each other's server.
+    await app.listen(0, '127.0.0.1');
   });
 
   afterAll(async () => {
