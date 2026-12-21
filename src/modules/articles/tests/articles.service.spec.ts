@@ -24,8 +24,8 @@ const actor = (over: Partial<AuthenticatedUser> = {}): AuthenticatedUser => ({
 describe('ArticlesService', () => {
   const repo = {
     findOne: jest.fn(),
-    create: jest.fn((v) => v),
-    save: jest.fn((v) => ({ id: 'a-1', ...v })),
+    create: jest.fn((v: unknown) => v),
+    save: jest.fn((v: object) => ({ id: 'a-1', ...v })),
     remove: jest.fn(),
   };
   const queryService = { findByIdOrThrow: jest.fn() };
@@ -71,7 +71,7 @@ describe('ArticlesService', () => {
       id: 'a-1',
       authorId: 'user-1',
       status: ArticleStatus.DRAFT,
-    } as Article);
+    });
     await expect(service.publish(actor(), 'a-1')).rejects.toBeInstanceOf(
       ForbiddenException,
     );
@@ -83,7 +83,7 @@ describe('ArticlesService', () => {
       authorId: 'user-1',
       status: ArticleStatus.DRAFT,
       publishedAt: null,
-    } as Article);
+    });
     const result = await service.publish(
       actor({ permissionCodes: [PermissionKey.PUBLISH_ARTICLES] }),
       'a-1',
