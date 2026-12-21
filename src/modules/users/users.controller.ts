@@ -18,11 +18,12 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { PermissionKey } from 'src/shared/constants/permission-keys';
-import { RequirePermissions } from 'src/shared/decorators';
+import { CurrentUser, RequirePermissions } from 'src/shared/decorators';
 import { SuccessResponseDto } from 'src/shared/dto/api-response.dto';
 import { PermissionsGuard } from 'src/shared/guards/permissions.guard';
 import { ResponseHelper } from 'src/shared/helpers';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import type { AuthenticatedUser } from '../auth/strategies/jwt.strategy';
 import { CreateUserDto } from './dto/create-user.dto';
 import { ListUsersQueryDto } from './dto/list-users-query.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -59,8 +60,13 @@ export class UsersController {
   @Post()
   @ApiOperation({ summary: 'Create a user' })
   @ApiOkResponse({ type: UserDto })
-  async create(@Body() dto: CreateUserDto) {
-    return ResponseHelper.created(presentUser(await this.usersService.create(dto)));
+  async create(
+    @Body() dto: CreateUserDto,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return ResponseHelper.created(
+      presentUser(await this.usersService.create(dto, actor)),
+    );
   }
 
   @Patch(':id')
@@ -69,9 +75,10 @@ export class UsersController {
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateUserDto,
+    @CurrentUser() actor: AuthenticatedUser,
   ) {
     return ResponseHelper.updated(
-      presentUser(await this.usersService.update(id, dto)),
+      presentUser(await this.usersService.update(id, dto, actor)),
     );
   }
 
@@ -79,8 +86,11 @@ export class UsersController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Soft-delete a user' })
   @ApiOkResponse({ type: SuccessResponseDto })
-  async remove(@Param('id', ParseUUIDPipe) id: string) {
-    await this.usersService.remove(id);
+  async remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    await this.usersService.remove(id, actor);
     return ResponseHelper.deleted();
   }
 }

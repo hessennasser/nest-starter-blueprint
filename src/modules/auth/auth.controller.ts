@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOkResponse,
@@ -41,6 +49,7 @@ export class AuthController {
   @Public()
   @RateLimit(10, 60)
   @Post('login')
+  @HttpCode(200)
   @ApiOperation({ summary: 'Exchange credentials for tokens' })
   @ApiOkResponse({ type: AuthResponseDto })
   async login(@Req() req: Request, @Body() dto: LoginDto) {
@@ -52,6 +61,7 @@ export class AuthController {
   @Public()
   @RateLimit(30, 60)
   @Post('refresh')
+  @HttpCode(200)
   @ApiOperation({ summary: 'Rotate a refresh token for a fresh token pair' })
   @ApiOkResponse({ type: AuthResponseDto })
   async refresh(@Req() req: Request, @Body() dto: RefreshTokenDto) {
@@ -63,6 +73,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
   @Post('logout')
+  @HttpCode(200)
   @ApiOperation({ summary: 'Revoke a refresh token' })
   async logout(@Body() dto: RefreshTokenDto) {
     await this.authService.logout(dto.refreshToken);

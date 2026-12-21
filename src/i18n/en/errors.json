@@ -16,5 +16,9 @@
   "article_not_found": "Article not found",
   "validation_email": "{field} must be a valid email address",
   "validation_not_empty": "{field} is required",
-  "validation_string": "{field} must be text"
+  "validation_string": "{field} must be text",
+  "cannot_disable_self": "You cannot disable your own account",
+  "cannot_delete_self": "You cannot delete your own account",
+  "super_admin_only_manage": "Only a super admin can manage this account",
+  "super_admin_only_grant": "Only a super admin can grant super admin"
 }
