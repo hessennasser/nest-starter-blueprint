@@ -34,10 +34,13 @@ import { ArticlesModule } from './modules/articles/articles.module';
 
 // Resolve the i18n translation directory across dev (src) and prod (dist).
 const resolveI18nPath = (): string => {
+  // Next to the running code first: dist/i18n for a build, src/i18n under
+  // ts-node and Jest. Checking dist first served stale strings from an old
+  // build whenever the app ran from source.
   const candidates = [
+    path.join(__dirname, 'i18n'),
     path.join(process.cwd(), 'dist', 'i18n'),
     path.join(process.cwd(), 'src', 'i18n'),
-    path.join(__dirname, 'i18n'),
   ];
   const existing = candidates.find((c) => existsSync(c));
   if (existing) return existing;
