@@ -1,4 +1,4 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne, Unique } from 'typeorm';
 import { EntityRelationalHelper } from 'src/shared/helpers/relational-entity.helper';
 import type { LocalizedString } from 'src/shared/helpers/language.helper';
 import { User } from '../../users/entities/user.entity';
@@ -9,12 +9,13 @@ import { ArticleStatus } from '../enums/article-status.enum';
  *  - extends `EntityRelationalHelper` (uuid id + timestamptz created/updated)
  *  - user-facing text is a JSONB `{ en, ar }` map, never a bare varchar
  *  - snake_case column names via the `name:` option; camelCase properties
+ *  - every index, unique and foreign key is named, so it matches its migration
  *  - a status enum column with an index, for filtered list queries
  *  - `authorId` scalar FK alongside the relation, so you can filter without a join
  */
 @Entity({ name: 'articles' })
-@Index(['status'])
-@Index(['slug'], { unique: true })
+@Index('IDX_articles_status', ['status'])
+@Unique('UQ_articles_slug', ['slug'])
 export class Article extends EntityRelationalHelper {
   @Column({ type: 'jsonb' })
   title: LocalizedString;
@@ -36,7 +37,10 @@ export class Article extends EntityRelationalHelper {
   authorId: string;
 
   @ManyToOne(() => User, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'author_id' })
+  @JoinColumn({
+    name: 'author_id',
+    foreignKeyConstraintName: 'FK_articles_author',
+  })
   author?: User;
 
   @Column({ type: 'timestamptz', nullable: true, name: 'published_at' })

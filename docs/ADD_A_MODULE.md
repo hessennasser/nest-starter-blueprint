@@ -43,7 +43,7 @@ you filter on:
 @Index(['articleId'])
 export class Comment extends EntityRelationalHelper {
   @Column({ type: 'text' })
-  body: string;                                   // not user-facing localized → plain text ok
+  body: string; // not user-facing localized → plain text ok
 
   @Column({ type: 'uuid', name: 'article_id' })
   articleId: string;
@@ -72,11 +72,12 @@ the relevant `ROLES[...].permissions`).
 ## 3. Migration
 
 ```bash
-pnpm migration:generate --name=add_comments
+pnpm migration:generate add_comments
 ```
 
 **Read the generated file.** Confirm the enum names, FK `ON DELETE`, and indexes
-match the entity. Then `pnpm migration:run`.
+match the entity. Then `pnpm migration:run`, and `pnpm migration:check` must
+report no changes.
 
 ## 4. DTOs
 
@@ -95,8 +96,11 @@ match the entity. Then `pnpm migration:run`.
 
 ```ts
 export const presentComment = (c: Comment): CommentDto => ({
-  id: c.id, body: c.body, articleId: c.articleId,
-  authorId: c.authorId, createdAt: c.createdAt,
+  id: c.id,
+  body: c.body,
+  articleId: c.articleId,
+  authorId: c.authorId,
+  createdAt: c.createdAt,
 });
 
 export const presentCommentsPage = (page: PaginatedResponse<Comment>) => ({
@@ -172,7 +176,10 @@ export class CommentsController {
   constructor(private readonly commentsService: CommentsService) {}
 
   @Get()
-  @RequireAnyPermissions(PermissionKey.MANAGE_COMMENTS, PermissionKey.MODERATE_COMMENTS)
+  @RequireAnyPermissions(
+    PermissionKey.MANAGE_COMMENTS,
+    PermissionKey.MODERATE_COMMENTS,
+  )
   async list(@Query() query: ListCommentsQueryDto) {
     return ResponseHelper.paginated(
       presentCommentsPage(await this.commentsService.list(query)),
@@ -181,8 +188,13 @@ export class CommentsController {
 
   @Post()
   @RequirePermissions(PermissionKey.MANAGE_COMMENTS)
-  async create(@CurrentUser() user: AuthenticatedUser, @Body() dto: CreateCommentDto) {
-    return ResponseHelper.created(presentComment(await this.commentsService.create(user, dto)));
+  async create(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateCommentDto,
+  ) {
+    return ResponseHelper.created(
+      presentComment(await this.commentsService.create(user, dto)),
+    );
   }
   // ...patch/:id, delete/:id — same shape
 }

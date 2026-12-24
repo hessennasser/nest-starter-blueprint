@@ -31,8 +31,9 @@
     "migration:run:dist": "node ./node_modules/typeorm/cli.js migration:run --transaction each -d dist/database/data-source.js",
     "migration:revert": "npm run typeorm -- migration:revert",
     "migration:show": "npm run typeorm -- migration:show",
-    "migration:create": "npm run typeorm -- migration:create src/database/migrations/%npm_config_name%",
-    "migration:generate": "npm run typeorm -- migration:generate src/database/migrations/%npm_config_name%",
+    "migration:create": "node scripts/migration.mjs create",
+    "migration:generate": "node scripts/migration.mjs generate",
+    "migration:check": "node scripts/migration.mjs check",
     "seed:rbac": "ts-node -r tsconfig-paths/register src/database/seeds/seed-rbac.ts",
     "seed:rbac:dist": "node dist/database/seeds/seed-rbac.js"
   },

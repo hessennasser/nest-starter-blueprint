@@ -1,4 +1,4 @@
-import { Column, Entity, Index, ManyToMany } from 'typeorm';
+import { Column, Entity, ManyToMany, Unique } from 'typeorm';
 import { EntityRelationalHelper } from 'src/shared/helpers/relational-entity.helper';
 import { Role } from './role.entity';
 
@@ -11,7 +11,7 @@ export enum PermissionType {
 }
 
 @Entity({ name: 'permissions' })
-@Index(['code'], { unique: true })
+@Unique('UQ_permissions_code', ['code'])
 export class Permission extends EntityRelationalHelper {
   /** Matches a `PermissionKey` enum value. */
   @Column({ type: 'varchar', length: 120 })
@@ -29,6 +29,9 @@ export class Permission extends EntityRelationalHelper {
   @Column({ type: 'boolean', default: true, name: 'is_active' })
   isActive: boolean;
 
-  @ManyToMany(() => Role, (role) => role.permissions)
+  @ManyToMany(() => Role, (role) => role.permissions, {
+    onDelete: 'CASCADE',
+    onUpdate: 'NO ACTION',
+  })
   roles?: Role[];
 }

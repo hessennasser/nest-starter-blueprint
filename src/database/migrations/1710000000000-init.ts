@@ -2,7 +2,7 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
  * Initial schema. In this codebase migrations are ALWAYS hand-reviewed even
- * when generated (`pnpm migration:generate --name=x`): `synchronize` is off in
+ * when generated (`pnpm migration:generate x`): `synchronize` is off in
  * every environment. One migration per logical change; never edit a migration
  * that has run anywhere.
  */
