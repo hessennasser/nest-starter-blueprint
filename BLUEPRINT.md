@@ -160,15 +160,15 @@ HTTP request
 
 ## 4. Layer responsibilities
 
-| Layer | May | May **not** |
-| --- | --- | --- |
-| **Controller** | read `@CurrentUser()` / headers, call the facade, wrap with `ResponseHelper`, declare Swagger | contain branching business logic, touch a repository, build a query |
-| **Service facade** (`*.service.ts`) | orchestrate a use case, own transactions, call sub-services & policy & repos | be huge — split into sub-services past ~200 lines |
-| **Query sub-service** | build `SelectQueryBuilder`s, paginate, compute status rollups | mutate data |
-| **Policy service** | decide "may actor X do Y to row Z", `throw ForbiddenException` | load unrelated data, mutate |
-| **Presenter** (`*.presenter.ts`) | map `Entity` → DTO, `localizeString`, shape nested output | inject anything, hit the DB, use `this` (they are pure functions) |
-| **DTO** | declare shape + `class-validator` rules + `@ApiProperty` + `class-transformer` coercion | contain methods |
-| **Entity** | columns, relations, indexes, computed getters | business methods, validation |
+| Layer                               | May                                                                                           | May **not**                                                         |
+| ----------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Controller**                      | read `@CurrentUser()` / headers, call the facade, wrap with `ResponseHelper`, declare Swagger | contain branching business logic, touch a repository, build a query |
+| **Service facade** (`*.service.ts`) | orchestrate a use case, own transactions, call sub-services & policy & repos                  | be huge — split into sub-services past ~200 lines                   |
+| **Query sub-service**               | build `SelectQueryBuilder`s, paginate, compute status rollups                                 | mutate data                                                         |
+| **Policy service**                  | decide "may actor X do Y to row Z", `throw ForbiddenException`                                | load unrelated data, mutate                                         |
+| **Presenter** (`*.presenter.ts`)    | map `Entity` → DTO, `localizeString`, shape nested output                                     | inject anything, hit the DB, use `this` (they are pure functions)   |
+| **DTO**                             | declare shape + `class-validator` rules + `@ApiProperty` + `class-transformer` coercion       | contain methods                                                     |
+| **Entity**                          | columns, relations, indexes, computed getters                                                 | business methods, validation                                        |
 
 If you can't decide where code goes: **write logic in the facade, reads in a
 query service, "can they?" in a policy, shaping in a presenter.**
@@ -186,11 +186,11 @@ Every success response is exactly:
 Produced by `ResponseHelper` (`src/shared/helpers/response.helper.ts`):
 
 ```ts
-return ResponseHelper.success(dto);            // 200, generic message
-return ResponseHelper.created(dto);            // "Resource created successfully"
+return ResponseHelper.success(dto); // 200, generic message
+return ResponseHelper.created(dto); // "Resource created successfully"
 return ResponseHelper.updated(dto);
-return ResponseHelper.deleted();               // data: null
-return ResponseHelper.paginated(page);         // data: { items, meta, statusCounts? }
+return ResponseHelper.deleted(); // data: null
+return ResponseHelper.paginated(page); // data: { items, meta, statusCounts? }
 return ResponseHelper.authenticated(tokens);
 ```
 
@@ -218,8 +218,14 @@ render tab counts. Build it with `paginateQuery(qb, query)` +
 every failure. Output:
 
 ```jsonc
-{ "success": false, "message": "…", "error": "…", "statusCode": 404,
-  "code": "OPTIONAL_MACHINE_CODE", "errors": [ /* class-validator array */ ] }
+{
+  "success": false,
+  "message": "…",
+  "error": "…",
+  "statusCode": 404,
+  "code": "OPTIONAL_MACHINE_CODE",
+  "errors": [/* class-validator array */],
+}
 ```
 
 - **`HttpException`** (and subclasses) → its status; a string message or the
@@ -236,7 +242,7 @@ In services, just throw the semantic exception with an **English literal** —
 the localizer maps it:
 
 ```ts
-throw new NotFoundException('Article not found');   // → errors.article_not_found
+throw new NotFoundException('Article not found'); // → errors.article_not_found
 throw new ConflictException(`Slug '${slug}' is already taken`);
 ```
 
@@ -288,11 +294,15 @@ DI in `main.ts`/globally and are documented as such).
     its own env with `load-env-file.ts` and resolves `src/*` with
     `register-paths.ts`. Both point at the same entity/migration globs.
 - **`synchronize` is `false` everywhere.** Schema changes = migrations.
-  - `pnpm migration:generate --name=add_x` — diffs entities, writes a migration.
+  - `pnpm migration:generate add_x` — diffs entities, writes a migration.
     **Always read it.** Split `RENAME`/`ALTER TYPE`/large-table locks out;
     prefer `CREATE INDEX CONCURRENTLY`; keep each migration compatible with the
     previous release if you deploy without downtime.
-  - `pnpm migration:create --name=add_x` — empty migration to hand-write.
+  - `pnpm migration:create add_x` — empty migration to hand-write.
+  - `pnpm migration:check` — exits 1 if the entities and the migrated DB differ.
+    Name every unique, index and foreign key in the entity to match its
+    migration, or it comes back as drift. Join-table indexes are the exception:
+    TypeORM names those itself.
   - Migrations run in the container `CMD` before the app boots.
 - **Base entity**: every entity extends `EntityRelationalHelper` — `uuid` PK,
   `createdAt` / `updatedAt` as `timestamptz`, a `toJSON()` that honours
@@ -304,7 +314,7 @@ DI in `main.ts`/globally and are documented as such).
   never a `float`/`decimal` column. `decimal.helper.ts` converts for display
   only.
 - **User-facing text** is a JSONB `{ en, ar }` map (`@Column({ type: 'jsonb' })`),
-  not a `varchar`. DTOs accept a string *or* the map (`@IsLocalizedString()`),
+  not a `varchar`. DTOs accept a string _or_ the map (`@IsLocalizedString()`),
   services normalize with `normalizeLocalizedString`, presenters collapse with
   `localizeString(value, lang)`.
 - **Soft delete** where history matters: `@DeleteDateColumn()` +
@@ -380,21 +390,21 @@ the shape produced by `JwtStrategy.validate`.
 
 `src/shared/helpers/` — import from the folder (`from 'src/shared/helpers'`):
 
-| Helper | Use |
-| --- | --- |
-| `response.helper.ts` | `ResponseHelper.success/created/updated/deleted/paginated/authenticated` |
-| `transform.helper.ts` | `@TransformToNumber()`, `@TransformToBoolean()`, `@TransformToNumberArray()`, `@TrimString()` — coerce form-data/query strings in DTOs |
-| `validate-config.helper.ts` | `validateConfig(env, ValidatorClass)` — used by every `*.config.ts` |
-| `language.helper.ts` | localized `{ en, ar }` toolkit: `normalizeLocalizedString`, `localizeString`, `resolveLanguage`, `@IsLocalizedString()` |
-| `relational-entity.helper.ts` | `EntityRelationalHelper` base entity |
-| `encryption.helper.ts` | `hashPassword` / `comparePassword` (bcrypt); `encrypt` / `decrypt` (AES-256-GCM) for third-party secrets; `hashToken`, `generateSecureToken` |
-| `decimal.helper.ts` | minor-unit ↔ display conversion |
-| `date-range.helper.ts` | list-screen calendar dates → inclusive UTC bounds; "previous period" window |
-| `status-counts.helper.ts` | grouped rows → zero-filled `{ status: count }` map |
-| `request-meta.helper.ts` / `request-context.helper.ts` | pull ip / user-agent / actor / request-id for audit rows & logs |
-| `safe-url.helper.ts` | `redactSensitiveUrl` — strip token/secret query params before logging |
-| `file-upload.helper.ts` | `FileUploadHelper` (local disk; swap body for S3) + `getImageUrl` |
-| `pagination/pagination.util.ts` | `resolvePagination`, `paginateQuery(qb, opts)`, `paginateArray` |
+| Helper                                                 | Use                                                                                                                                          |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `response.helper.ts`                                   | `ResponseHelper.success/created/updated/deleted/paginated/authenticated`                                                                     |
+| `transform.helper.ts`                                  | `@TransformToNumber()`, `@TransformToBoolean()`, `@TransformToNumberArray()`, `@TrimString()` — coerce form-data/query strings in DTOs       |
+| `validate-config.helper.ts`                            | `validateConfig(env, ValidatorClass)` — used by every `*.config.ts`                                                                          |
+| `language.helper.ts`                                   | localized `{ en, ar }` toolkit: `normalizeLocalizedString`, `localizeString`, `resolveLanguage`, `@IsLocalizedString()`                      |
+| `relational-entity.helper.ts`                          | `EntityRelationalHelper` base entity                                                                                                         |
+| `encryption.helper.ts`                                 | `hashPassword` / `comparePassword` (bcrypt); `encrypt` / `decrypt` (AES-256-GCM) for third-party secrets; `hashToken`, `generateSecureToken` |
+| `decimal.helper.ts`                                    | minor-unit ↔ display conversion                                                                                                              |
+| `date-range.helper.ts`                                 | list-screen calendar dates → inclusive UTC bounds; "previous period" window                                                                  |
+| `status-counts.helper.ts`                              | grouped rows → zero-filled `{ status: count }` map                                                                                           |
+| `request-meta.helper.ts` / `request-context.helper.ts` | pull ip / user-agent / actor / request-id for audit rows & logs                                                                              |
+| `safe-url.helper.ts`                                   | `redactSensitiveUrl` — strip token/secret query params before logging                                                                        |
+| `file-upload.helper.ts`                                | `FileUploadHelper` (local disk; swap body for S3) + `getImageUrl`                                                                            |
+| `pagination/pagination.util.ts`                        | `resolvePagination`, `paginateQuery(qb, opts)`, `paginateArray`                                                                              |
 
 Decorators (`src/shared/decorators/`): `@Public`, `@CurrentUser`,
 `@RequirePermissions` / `@RequireAnyPermissions`, `@RequireUserTypes`,
@@ -416,7 +426,7 @@ file-path fields to absolute URLs; add field names to its `FILE_FIELDS`).
   `*.spec.ts`. A folder's `index.ts` re-exports its public surface.
 - **One concern per file.** One entity, one DTO, one presenter set per module.
 - **Controllers are declarative**: route + guards + Swagger + one service call
-  + one `ResponseHelper` wrap. No `if`.
+  - one `ResponseHelper` wrap. No `if`.
 - **Services throw**, they don't return error shapes. Let the filter format it.
 - **Presenters are pure functions**, exported individually
   (`presentArticle`, `presentArticlesPage`) — no class, no DI.
@@ -429,7 +439,7 @@ file-path fields to absolute URLs; add field names to its `FILE_FIELDS`).
 
 ## 13. Extension points
 
-Everything below is deliberately *not* in the starter, but the seams are here.
+Everything below is deliberately _not_ in the starter, but the seams are here.
 
 ### Multi-tenancy / organizations
 
@@ -445,7 +455,7 @@ BullMQ is already configured (`BullModule.forRootAsync` in `app.module.ts`,
 Redis from `redis.*`). In a feature module:
 
 ```ts
-BullModule.registerQueue({ name: 'articles' })      // in the module imports
+BullModule.registerQueue({ name: 'articles' }); // in the module imports
 // a *.processor.ts with @Processor('articles') + @Process()
 // inject @InjectQueue('articles') to enqueue
 ```
@@ -484,15 +494,15 @@ healthcheck and `enableShutdownHooks()` are already in place.
 
 Cut from the source to keep the starter legible. Add back as needed:
 
-| Cut | Add back by |
-| --- | --- |
-| OTP / email verification on register | an `auth-otp.entity` + `AuthOtpService`, gate `login` on `emailVerifiedAt` |
-| Multi-tenant "owner/moderator" user model | see §13 Multi-tenancy |
-| `stripe` / `whatsapp` / third-party integration modules | a `src/integrations/<name>/` folder, its own config namespace |
-| The full ~400-entry i18n literal table | grow `api-message-localizer.ts` as you go |
-| Domain helpers (`arabic-text`, `egypt-phone`, `rate-limiter`, `structured-log`) | copy the specific file from the source repo if you need it |
-| `TimezoneHelper` / timezone interceptor | copy from source and set your zone; the starter stays UTC |
-| e2e suite per module | `test/*.e2e-spec.ts` with `test/utils/create-testing-app.ts` |
+| Cut                                                                             | Add back by                                                                |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| OTP / email verification on register                                            | an `auth-otp.entity` + `AuthOtpService`, gate `login` on `emailVerifiedAt` |
+| Multi-tenant "owner/moderator" user model                                       | see §13 Multi-tenancy                                                      |
+| `stripe` / `whatsapp` / third-party integration modules                         | a `src/integrations/<name>/` folder, its own config namespace              |
+| The full ~400-entry i18n literal table                                          | grow `api-message-localizer.ts` as you go                                  |
+| Domain helpers (`arabic-text`, `egypt-phone`, `rate-limiter`, `structured-log`) | copy the specific file from the source repo if you need it                 |
+| `TimezoneHelper` / timezone interceptor                                         | copy from source and set your zone; the starter stays UTC                  |
+| e2e suite per module                                                            | `test/*.e2e-spec.ts` with `test/utils/create-testing-app.ts`               |
 
 ---
 

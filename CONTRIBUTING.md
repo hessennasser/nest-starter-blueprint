@@ -109,7 +109,7 @@ pnpm install                      # also installs git hooks
 pnpm start:dev                    # watch-mode dev server
 pnpm lint                         # eslint --fix across the repo
 pnpm test                         # unit tests
-pnpm migration:generate --name=x  # diff entities → migration (review it!)
+pnpm migration:generate x  # diff entities → migration (review it!)
 pnpm seed:rbac                    # idempotent RBAC seed
 ```
 

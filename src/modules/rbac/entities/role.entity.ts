@@ -2,9 +2,9 @@ import {
   Column,
   DeleteDateColumn,
   Entity,
-  Index,
   JoinTable,
   ManyToMany,
+  Unique,
 } from 'typeorm';
 import { EntityRelationalHelper } from 'src/shared/helpers/relational-entity.helper';
 import { RoleScope } from 'src/shared/enums/user-type.enum';
@@ -12,7 +12,7 @@ import { Permission, type LocalizedString } from './permission.entity';
 import { User } from '../../users/entities/user.entity';
 
 @Entity({ name: 'roles' })
-@Index(['code'], { unique: true })
+@Unique('UQ_roles_code', ['code'])
 export class Role extends EntityRelationalHelper {
   /** Matches a `RoleKey` enum value. */
   @Column({ type: 'varchar', length: 120 })
@@ -44,10 +44,24 @@ export class Role extends EntityRelationalHelper {
 
   @ManyToMany(() => Permission, (permission) => permission.roles, {
     eager: false,
+    onUpdate: 'NO ACTION',
   })
-  @JoinTable({ name: 'role_permissions' })
+  @JoinTable({
+    name: 'role_permissions',
+    joinColumn: {
+      name: 'rolesId',
+      foreignKeyConstraintName: 'FK_role_permissions_role',
+    },
+    inverseJoinColumn: {
+      name: 'permissionsId',
+      foreignKeyConstraintName: 'FK_role_permissions_permission',
+    },
+  })
   permissions?: Permission[];
 
-  @ManyToMany(() => User, (user) => user.roles)
+  @ManyToMany(() => User, (user) => user.roles, {
+    onDelete: 'CASCADE',
+    onUpdate: 'NO ACTION',
+  })
   users?: User[];
 }

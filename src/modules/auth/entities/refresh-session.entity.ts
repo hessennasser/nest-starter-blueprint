@@ -1,4 +1,4 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, Unique } from 'typeorm';
 import { EntityRelationalHelper } from 'src/shared/helpers/relational-entity.helper';
 import { User } from '../../users/entities/user.entity';
 
@@ -9,13 +9,18 @@ import { User } from '../../users/entities/user.entity';
  * token is detectable (already revoked).
  */
 @Entity({ name: 'refresh_sessions' })
-@Index(['tokenHash'], { unique: true })
+@Unique('UQ_refresh_sessions_token_hash', ['tokenHash'])
 export class RefreshSession extends EntityRelationalHelper {
   @Column({ type: 'uuid', name: 'user_id' })
   userId: string;
 
-  @ManyToOne(() => User, (user) => user.refreshSessions, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'user_id' })
+  @ManyToOne(() => User, (user) => user.refreshSessions, {
+    onDelete: 'CASCADE',
+  })
+  @JoinColumn({
+    name: 'user_id',
+    foreignKeyConstraintName: 'FK_refresh_sessions_user',
+  })
   user?: User;
 
   @Column({ type: 'varchar', length: 64, name: 'token_hash' })
